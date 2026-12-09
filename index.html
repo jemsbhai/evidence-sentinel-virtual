@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Evidence Sentinel — Virtual Build</title>
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#121a22; --panel2:#0e141b; --line:#22303d;
+    --text:#dbe7f0; --muted:#8fa6b8; --green:#2ee06f; --yellow:#ffd23e; --red:#ff5252;
+    --accent:#39c2d7; --accent2:#7ee787;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; padding:18px;}
+  header{max-width:1280px; margin:0 auto 14px auto;}
+  h1{font-size:26px; letter-spacing:.5px;}
+  h1 .thin{color:var(--accent); font-weight:300;}
+  .sub{color:var(--muted); margin-top:4px; font-size:14px;}
+  .note{margin-top:8px; background:#1a1408; border:1px solid #4d3d12; color:#ffd97a; padding:8px 12px; border-radius:8px; font-size:13px; max-width:900px;}
+  .grid{max-width:1280px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px;}
+  @media (max-width:1000px){ .grid{grid-template-columns:1fr;} }
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px;}
+  .card h2{font-size:15px; text-transform:uppercase; letter-spacing:1.2px; color:var(--accent); margin-bottom:4px;}
+  .card .role{color:var(--muted); font-size:12px; margin-bottom:12px;}
+  .sensor{display:flex; justify-content:space-between; align-items:baseline; padding:7px 0; border-bottom:1px dashed #1d2a36;}
+  .sensor:last-of-type{border-bottom:none;}
+  .sensor .name{font-size:13px; color:var(--muted);}
+  .sensor .val{font-size:20px; font-variant-numeric:tabular-nums;}
+  .sensor .unit{font-size:12px; color:var(--muted); margin-left:3px;}
+  .leds{display:flex; gap:18px; margin:12px 0 4px 0; align-items:center;}
+  .led{width:26px; height:26px; border-radius:50%; background:#1c2833; border:2px solid #2b3d4d; transition:all .25s;}
+  .led.g.on{background:var(--green); box-shadow:0 0 16px var(--green);}
+  .led.y.on{background:var(--yellow); box-shadow:0 0 16px var(--yellow);}
+  .led.r.on{background:var(--red); box-shadow:0 0 16px var(--red);}
+  .ledlab{font-size:11px; color:var(--muted); text-align:center; margin-top:4px;}
+  .ledwrap{text-align:center;}
+  .ctl{margin-top:12px;}
+  .ctl label{display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin:10px 0 4px 0;}
+  input[type=range]{width:100%; accent-color:var(--accent);}
+  .btnrow{display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;}
+  button{background:#182634; color:var(--text); border:1px solid #2c4256; border-radius:8px; padding:8px 12px; font-size:13px; cursor:pointer;}
+  button:hover{border-color:var(--accent);}
+  button.primary{background:#0f3a47; border-color:var(--accent);}
+  button.warn{background:#472b0f; border-color:#a86e14;}
+  button:active{transform:translateY(1px);}
+  .big{font-size:30px; font-variant-numeric:tabular-nums;}
+  .kv{display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px dashed #1d2a36; font-size:13px;}
+  .kv:last-child{border-bottom:none;}
+  .kv .k{color:var(--muted);}
+  .verdict{margin-top:12px; border-radius:10px; padding:12px; font-size:14px; min-height:74px; border:1px solid var(--line); background:var(--panel2);}
+  .verdict.ok{border-color:#1d5c36; background:#0d2016;}
+  .verdict.no{border-color:#6e2323; background:#230f0f;}
+  .verdict .head{font-weight:700; letter-spacing:1px; margin-bottom:4px;}
+  .verdict.ok .head{color:var(--green);}
+  .verdict.no .head{color:var(--red);}
+  .verdict .why{color:var(--muted); font-size:13px;}
+  #log{background:#070b0f; border:1px solid var(--line); border-radius:10px; padding:10px; height:300px; overflow-y:auto; font-family:Consolas,"SF Mono",monospace; font-size:12px; line-height:1.55;}
+  #log .t{color:#5f7a8c;}
+  #log .h{color:#48606f;}
+  #log .appr{color:var(--green);}
+  #log .deny{color:var(--red);}
+  #log .sys{color:var(--accent);}
+  .wide{grid-column:1 / -1;}
+  footer{max-width:1280px; margin:14px auto 0 auto; color:var(--muted); font-size:12px; line-height:1.6;}
+  .pill{display:inline-block; border:1px solid #2c4256; border-radius:20px; padding:2px 10px; font-size:11px; color:var(--muted); margin-right:6px;}
+  .on-air{color:var(--green);}
+</style>
+</head>
+<body>
+<header>
+  <h1>EVIDENCE SENTINEL <span class="thin">/ virtual build</span></h1>
+  <div class="sub">ESP32 storm sentinel with a governed AI agent, Raspberry Pi gateway, and a tamper-evident decision log. The full system, running in the browser.</div>
+  <div class="note">Tonight's physical build is down: the hardware bag took water and the components are in repair. Everything below is the real system architecture, virtualized: same sensors, same Governor rules, same decision log. Unfinished and battle-damaged is on theme for this room.</div>
+</header>
+
+<div class="grid">
+
+  <!-- ESP32 NODE -->
+  <div class="card">
+    <h2>ESP32 Node</h2>
+    <div class="role">Firmware: zero-library Arduino sketch. HC-SR04 on GPIO 5/18, DHT on GPIO 4, LEDs on GPIO 25/26/27.</div>
+    <div class="sensor"><span class="name">Ultrasonic distance (HC-SR04)</span><span><span class="val" id="s-dist">--</span><span class="unit">cm</span></span></div>
+    <div class="sensor"><span class="name">Temperature (DHT)</span><span><span class="val" id="s-temp">--</span><span class="unit">°C</span></span></div>
+    <div class="sensor"><span class="name">Humidity (DHT)</span><span><span class="val" id="s-hum">--</span><span class="unit">%RH</span></span></div>
+    <div class="sensor"><span class="name">Gas sensor</span><span><span class="val" id="s-gas">--</span><span class="unit">ppm</span></span></div>
+    <div class="sensor"><span class="name">Soil moisture</span><span><span class="val" id="s-soil">--</span><span class="unit">%</span></span></div>
+    <div class="leds">
+      <div class="ledwrap"><div class="led g" id="led-g"></div><div class="ledlab">GPIO 25<br>nominal</div></div>
+      <div class="ledwrap"><div class="led y" id="led-y"></div><div class="ledlab">GPIO 26<br>caution</div></div>
+      <div class="ledwrap"><div class="led r" id="led-r"></div><div class="ledlab">GPIO 27<br>alert</div></div>
+      <div style="margin-left:auto; text-align:right;">
+        <div style="font-size:11px; color:var(--muted);">NODE STATE</div>
+        <div id="node-state" style="font-size:16px; font-weight:600;">NOMINAL</div>
+      </div>
+    </div>
+    <div class="ctl">
+      <label><span>Ultrasonic distance</span><span id="l-dist"></span></label>
+      <input type="range" id="r-dist" min="3" max="120" value="85">
+      <label><span>Temperature</span><span id="l-temp"></span></label>
+      <input type="range" id="r-temp" min="10" max="45" value="26">
+      <label><span>Gas level</span><span id="l-gas"></span></label>
+      <input type="range" id="r-gas" min="100" max="900" value="240">
+      <label><span>Soil moisture</span><span id="l-soil"></span></label>
+      <input type="range" id="r-soil" min="5" max="100" value="34">
+    </div>
+    <div class="btnrow">
+      <button class="warn" id="b-hand">✋ Hand in front of sensor</button>
+      <button id="b-storm">⛈ Storm scenario</button>
+      <button id="b-clear">Reset scene</button>
+    </div>
+  </div>
+
+  <!-- RASPBERRY PI GATEWAY -->
+  <div class="card">
+    <h2>Raspberry Pi Gateway</h2>
+    <div class="role">Bridge: serial link to the ESP32, local model on the Pi, weather API correlation, speech alerts, energy readout.</div>
+    <div class="kv"><span class="k">Serial link (USB, 115200 baud)</span><span class="on-air">● LINKED (sim)</span></div>
+    <div class="kv"><span class="k">Weather API correlation</span><span id="wx">No storm cell tracked</span></div>
+    <div class="kv"><span class="k">Local model</span><span>sentinel-mini (on-device)</span></div>
+    <div class="kv"><span class="k">Last inference</span><span id="inf-ms">-- ms</span></div>
+    <div style="margin-top:14px;">
+      <div style="font-size:11px; color:var(--muted);">POWER DRAW (TOML readout)</div>
+      <div><span class="big" id="watts">4.8</span> <span style="color:var(--muted);">W</span></div>
+    </div>
+    <div class="kv"><span class="k">Energy per inference</span><span id="j-inf">-- J</span></div>
+    <div class="kv"><span class="k">Session energy</span><span id="j-total">0.0 J</span></div>
+    <div class="kv"><span class="k">Speech alerts</span><span id="speech-state">off</span></div>
+    <div class="btnrow">
+      <button id="b-speech">🔊 Toggle speech alerts</button>
+      <button id="b-agent">🤖 Agent: assess scene</button>
+    </div>
+    <div class="verdict" id="agent-box">
+      <div class="head" style="color:var(--accent);">AGENT</div>
+      <div class="why">The agent reads the sensor scene and proposes an action. It cannot act on its own: every proposal goes to the Governor first. Press "Agent: assess scene", or propose an action yourself below.</div>
+    </div>
+  </div>
+
+  <!-- GOVERNOR -->
+  <div class="card">
+    <h2>The Governor</h2>
+    <div class="role">Deterministic checker (the Pollard pattern): an AI-proposed action executes only if live sensor evidence supports it. Evidence, not authority.</div>
+    <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">Propose an action:</div>
+    <div class="btnrow" style="margin-top:0;">
+      <button class="primary" data-act="patrol">▶ Run patrol sweep</button>
+      <button class="primary" data-act="alarm">🔔 Sound the alarm</button>
+      <button class="primary" data-act="vent">🌀 Open the vent</button>
+      <button class="primary" data-act="allclear">✓ Declare all-clear</button>
+    </div>
+    <div class="verdict" id="verdict">
+      <div class="head" style="color:var(--muted);">AWAITING PROPOSAL</div>
+      <div class="why">Try this: put a hand in front of the sensor (left panel), then propose a patrol sweep. The Governor denies it, because the evidence says the path is blocked.</div>
+    </div>
+    <div style="margin-top:12px; font-size:12px; color:var(--muted); line-height:1.7;">
+      Rules in force:<br>
+      · Patrol requires distance ≥ 30 cm (path clear)<br>
+      · Alarm requires a live alert condition<br>
+      · Vent requires gas &lt; 400 ppm and temp &lt; 35 °C<br>
+      · All-clear requires every sensor in nominal band
+    </div>
+  </div>
+
+  <!-- DECISION LOG -->
+  <div class="card wide">
+    <h2>Decision Log — append-only, hash-chained</h2>
+    <div class="role">Every proposal and verdict is appended with the hash of the previous entry (the hashrope construction from the tamper-evident telemetry paper). Edit history and the chain breaks. Replay re-verifies the whole log.</div>
+    <div id="log"></div>
+    <div class="btnrow">
+      <button id="b-replay">↺ Replay and verify chain</button>
+      <button id="b-tamper">☠ Tamper with an old entry</button>
+      <span id="chain-state" style="align-self:center; font-size:13px; color:var(--green);">Chain intact</span>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <span class="pill">ESP32</span><span class="pill">HC-SR04</span><span class="pill">DHT</span><span class="pill">Raspberry Pi</span><span class="pill">Governed execution</span><span class="pill">Hash-chained log</span>
+  <br>Evidence Sentinel: built at the IEEE YP Miami × Mel AI &amp; Robotics Hackathon, Nov 30, 2026. Code: github.com/jemsbhai/evidence-sentinel. Companion paper: "Tamper-Evident Telemetry for Robots and Edge Devices" (CIR 2026). Virtual build for Cyberdeck Show &amp; Tell, Dec 9, 2026.
+</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = { dist:85, temp:26, hum:55, gas:240, soil:34, storm:false, speech:false, joules:0, lastHash:"GENESIS" };
+const entries = [];
+
+function noise(a){ return (Math.random()-0.5)*a; }
+function live(){
+  const s = state;
+  const d = Math.max(2, s.dist + noise(1.2));
+  const t = s.temp + noise(0.4);
+  const h = Math.min(99, Math.max(5, s.hum + noise(1.5) + (s.storm? 18:0)));
+  const g = Math.max(60, s.gas + noise(14) + (s.storm? 30:0));
+  const m = Math.min(100, Math.max(2, s.soil + noise(1.2) + (s.storm? 22:0)));
+  return {d,t,h,g,m};
+}
+function band(v){
+  if (v.d < 15 || v.g > 600 || v.t > 38) return "ALERT";
+  if (v.d < 30 || v.g > 400 || v.t > 33 || v.m > 80) return "CAUTION";
+  return "NOMINAL";
+}
+function tick(){
+  const v = live();
+  $("s-dist").textContent = v.d.toFixed(0);
+  $("s-temp").textContent = v.t.toFixed(1);
+  $("s-hum").textContent = v.h.toFixed(0);
+  $("s-gas").textContent = v.g.toFixed(0);
+  $("s-soil").textContent = v.m.toFixed(0);
+  const b = band(v);
+  $("node-state").textContent = b;
+  $("node-state").style.color = b==="ALERT" ? "var(--red)" : b==="CAUTION" ? "var(--yellow)" : "var(--green)";
+  $("led-g").className = "led g" + (b==="NOMINAL" ? " on" : "");
+  $("led-y").className = "led y" + (b==="CAUTION" ? " on" : "");
+  $("led-r").className = "led r" + (b==="ALERT" ? " on" : "");
+  const w = 4.6 + (b==="ALERT"?1.4: b==="CAUTION"?0.7:0) + Math.random()*0.3;
+  $("watts").textContent = w.toFixed(1);
+  state.joules += w/2;
+  $("j-total").textContent = state.joules.toFixed(1) + " J";
+  state.current = v; state.bandNow = b;
+}
+setInterval(tick, 500); tick();
+
+function bindRange(id, lab, key, fmt){
+  const r = $(id);
+  const show = ()=>{ $(lab).textContent = fmt(+r.value); state[key] = +r.value; };
+  r.addEventListener("input", show); show();
+}
+bindRange("r-dist","l-dist","dist", v=>v+" cm");
+bindRange("r-temp","l-temp","temp", v=>v+" °C");
+bindRange("r-gas","l-gas","gas", v=>v+" ppm");
+bindRange("r-soil","l-soil","soil", v=>v+" %");
+
+$("b-hand").onclick = ()=>{ $("r-dist").value = 8; $("r-dist").dispatchEvent(new Event("input")); log("sys","Scene: hand placed in front of the ultrasonic sensor (distance 8 cm)."); };
+$("b-clear").onclick = ()=>{
+  state.storm = false; $("wx").textContent = "No storm cell tracked";
+  [["r-dist",85],["r-temp",26],["r-gas",240],["r-soil",34]].forEach(([id,v])=>{ $(id).value=v; $(id).dispatchEvent(new Event("input")); });
+  log("sys","Scene reset to nominal.");
+};
+$("b-storm").onclick = ()=>{
+  state.storm = !state.storm;
+  $("wx").textContent = state.storm ? "Storm cell 12 km out, moving in (API)" : "No storm cell tracked";
+  if (state.storm){ $("r-soil").value = 88; $("r-soil").dispatchEvent(new Event("input")); speak("Storm cell approaching. Soil moisture rising."); }
+  log("sys", state.storm ? "Weather API: storm cell correlated with rising soil moisture." : "Storm scenario off.");
+};
+$("b-speech").onclick = ()=>{ state.speech = !state.speech; $("speech-state").textContent = state.speech? "on":"off"; if(state.speech) speak("Speech alerts on."); };
+function speak(text){
+  if (!state.speech || !("speechSynthesis" in window)) return;
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+
+async function sha(text){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,12);
+}
+async function log(kind, text){
+  const ts = new Date().toLocaleTimeString("en-US",{hour12:false});
+  const hash = await sha(state.lastHash + "|" + ts + "|" + text);
+  entries.push({ts, kind, text, hash, prev: state.lastHash});
+  state.lastHash = hash;
+  const div = document.createElement("div");
+  div.innerHTML = '<span class="t">'+ts+'</span> <span class="'+kind+'">'+text+'</span> <span class="h">#'+hash+'</span>';
+  $("log").appendChild(div);
+  $("log").scrollTop = $("log").scrollHeight;
+}
+
+const RULES = {
+  patrol:  { label:"Run patrol sweep",    ok: v => v.d >= 30,                       why: v => "ultrasonic reads "+v.d.toFixed(0)+" cm; patrol requires a clear path (≥ 30 cm)." },
+  alarm:   { label:"Sound the alarm",     ok: (v,b) => b === "ALERT",               why: (v,b) => b==="ALERT" ? "live alert condition present (band ALERT)." : "no alert condition in evidence; node band is "+b+"." },
+  vent:    { label:"Open the vent",       ok: v => v.g < 400 && v.t < 35,           why: v => "gas "+v.g.toFixed(0)+" ppm, temp "+v.t.toFixed(1)+" °C; vent requires gas < 400 ppm and temp < 35 °C." },
+  allclear:{ label:"Declare all-clear",   ok: (v,b) => b === "NOMINAL",             why: (v,b) => b==="NOMINAL" ? "every sensor in its nominal band." : "node band is "+b+"; all-clear requires NOMINAL." }
+};
+async function propose(act){
+  const v = state.current, b = state.bandNow, r = RULES[act];
+  const ms = 90 + Math.round(Math.random()*140);
+  $("inf-ms").textContent = ms + " ms";
+  $("j-inf").textContent = (4.9 * ms/1000).toFixed(2) + " J";
+  const approved = r.ok(v, b);
+  const box = $("verdict");
+  box.className = "verdict " + (approved ? "ok" : "no");
+  box.innerHTML = '<div class="head">'+(approved?"✓ APPROVED":"✕ DENIED")+" — "+r.label+'</div><div class="why">Evidence: '+r.why(v,b)+"</div>";
+  await log(approved? "appr":"deny", (approved?"APPROVED: ":"DENIED: ") + r.label + " — " + r.why(v,b));
+  if (!approved) speak("Proposal denied. " + r.why(v,b));
+  return approved;
+}
+document.querySelectorAll("[data-act]").forEach(btn => btn.onclick = ()=>propose(btn.dataset.act));
+
+$("b-agent").onclick = async ()=>{
+  const v = state.current, b = state.bandNow;
+  let act, reason;
+  if (b === "ALERT"){ act = "alarm"; reason = "Alert band reached; the scene needs attention."; }
+  else if (v.d < 30){ act = "patrol"; reason = "Agent wants to sweep the area to check the obstruction."; }
+  else if (v.g > 320){ act = "vent"; reason = "Gas trending up; agent wants ventilation."; }
+  else { act = "allclear"; reason = "Scene looks calm; agent wants to log an all-clear."; }
+  const box = $("agent-box");
+  box.className = "verdict";
+  box.innerHTML = '<div class="head" style="color:var(--accent);">AGENT PROPOSES: '+RULES[act].label+'</div><div class="why">'+reason+' Sending to the Governor…</div>';
+  await log("sys", "Agent proposed: " + RULES[act].label + " (" + reason + ")");
+  setTimeout(()=>propose(act), 600);
+};
+
+$("b-replay").onclick = async ()=>{
+  let prev = "GENESIS", good = 0;
+  for (const e of entries){
+    const h = await sha(prev + "|" + e.ts + "|" + e.text.replace(/^TAMPERED: /,""));
+    if (e.tampered){ break; }
+    if (h === e.hash && e.prev === prev){ good++; prev = h; } else { break; }
+  }
+  const intact = good === entries.length;
+  $("chain-state").textContent = intact ? "Chain intact ("+good+" entries verified)" : "CHAIN BROKEN at entry "+(good+1)+" of "+entries.length;
+  $("chain-state").style.color = intact ? "var(--green)" : "var(--red)";
+  await log("sys", "Replay: verified "+good+" of "+entries.length+" entries. " + (intact ? "Chain intact." : "Divergence localized at entry "+(good+1)+"."));
+};
+$("b-tamper").onclick = async ()=>{
+  const target = entries.find(e => !e.tampered && (e.kind==="appr" || e.kind==="deny"));
+  if (!target){ await log("sys","Nothing to tamper with yet: make a proposal first."); return; }
+  target.tampered = true;
+  target.text = "TAMPERED: " + target.text;
+  $("chain-state").textContent = "Chain state unknown — run replay";
+  $("chain-state").style.color = "var(--yellow)";
+  await log("sys","An earlier entry was quietly edited (simulated tamper). Run replay to localize the divergence.");
+};
+
+log("sys","Evidence Sentinel virtual build online. ESP32 node linked via Pi gateway. Governor in force.");
+</script>
+</body>
+</html>
